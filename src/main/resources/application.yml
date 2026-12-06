@@ -1,0 +1,71 @@
+# TechVantageSolutions Banking - Customer API configuration
+# Every value can be overridden by an environment variable (Spring relaxed binding), e.g.
+#   banking.data.customers  ->  BANKING_DATA_CUSTOMERS
+# In Kubernetes these variables come from the Helm-managed ConfigMap.
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful            # finish in-flight requests when Kubernetes sends SIGTERM
+  error:
+    include-stacktrace: never
+
+spring:
+  application:
+    name: customer-api
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    # In-memory H2: NOT durable, NOT shared between replicas. Training only.
+    url: jdbc:h2:mem:customerdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create
+    properties:
+      hibernate.jdbc.batch_size: 500
+  h2:
+    console:
+      enabled: false            # never expose the H2 console in a shared environment
+
+banking:
+  environment: ${BANKING_ENVIRONMENT:DEV}
+  build-number: ${BANKING_BUILD_NUMBER:local}
+  git-commit: ${BANKING_GIT_COMMIT:unknown}
+  data:
+    enabled: true
+    # Keep these three numbers identical in all three backend services.
+    customers: 1000
+    accounts: 2500
+    transactions: 10000
+    seed: 20240601
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true           # exposes /actuator/health/liveness and /actuator/health/readiness
+      show-details: never
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  info:
+    env:
+      enabled: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.techvantage: INFO
